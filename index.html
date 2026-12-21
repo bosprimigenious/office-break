@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Office Break — 3-minute movement session</title>
+    <meta
+      name="description"
+      content="A three-minute browser session that cues office workers to stand, look into the distance, and stretch, with a generated beat."
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <p class="brand">Office Break</p>
+        <p class="session-clock" id="session-clock" hidden>3:00</p>
+      </header>
+
+      <main>
+        <section class="panel" id="screen-home" aria-labelledby="home-title">
+          <p class="eyebrow">Desk reset · about 3 minutes</p>
+          <h1 id="home-title">Stand up before the day sits you down.</h1>
+          <p class="lede">
+            One short session: move your hips, look at distant points, then
+            stretch your arms. A steady beat in the browser marks each cue.
+          </p>
+          <ol class="activity-preview">
+            <li>
+              <span>1</span>
+              Stand and move your hips and body
+            </li>
+            <li>
+              <span>2</span>
+              Look toward distant points on the screen
+            </li>
+            <li>
+              <span>3</span>
+              Stretch your arms
+            </li>
+          </ol>
+          <button class="primary" id="start-btn" type="button">Start session</button>
+          <p class="hint">Sound starts after you press Start. Keep the volume comfortable.</p>
+        </section>
+
+        <section class="panel session" id="screen-session" hidden aria-live="polite">
+          <div class="phase-meta">
+            <p class="eyebrow" id="phase-label">Activity 1 of 3</p>
+            <h2 id="phase-title">Stand and move</h2>
+            <p class="cue" id="phase-cue">Shift your weight with the beat.</p>
+          </div>
+
+          <div class="stage" id="stage">
+            <div class="beat-ring" id="beat-ring" aria-hidden="true"></div>
+
+            <div class="hips-figure" id="hips-figure" hidden>
+              <div class="body-shape" id="body-shape">
+                <div class="head-shape"></div>
+                <div class="torso-shape"></div>
+                <div class="hip-shape"></div>
+              </div>
+            </div>
+
+            <div class="gaze-field" id="gaze-field" hidden>
+              <p class="gaze-help">Look at the glowing point. Click it after you find it.</p>
+            </div>
+
+            <div class="arms-figure" id="arms-figure" hidden>
+              <div class="arm-person" id="arm-person">
+                <div class="arm left" id="arm-left"></div>
+                <div class="arm-head"></div>
+                <div class="arm-torso"></div>
+                <div class="arm right" id="arm-right"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="session-controls">
+            <button type="button" id="pause-btn">Pause</button>
+            <button type="button" id="stop-btn">End session</button>
+          </div>
+        </section>
+
+        <section class="panel" id="screen-done" hidden aria-labelledby="done-title">
+          <p class="eyebrow">Session complete</p>
+          <h1 id="done-title">You moved. That is the point.</h1>
+          <p class="lede" id="done-summary">
+            Three minutes of standing, looking far away, and stretching.
+          </p>
+          <button class="primary" id="again-btn" type="button">Start another session</button>
+        </section>
+      </main>
+    </div>
+    <script src="app.js"></script>
+  </body>
+</html>

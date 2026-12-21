@@ -1,0 +1,371 @@
+:root {
+  --paper: #f4efe6;
+  --ink: #1d2430;
+  --muted: #5c6570;
+  --line: #d7cfc2;
+  --teal: #0f6e6b;
+  --teal-dark: #0b4f4d;
+  --gold: #c9842a;
+  --card: #fffaf3;
+  --shadow: 0 18px 40px rgba(29, 36, 48, 0.08);
+  --stage: #17343a;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background:
+    radial-gradient(circle at top left, #fff8ee 0, transparent 42%),
+    var(--paper);
+  color: var(--ink);
+  font-family: "Avenir Next", "Segoe UI", sans-serif;
+}
+
+.app {
+  width: min(920px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: 24px 0 48px;
+}
+
+.topbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 20px;
+}
+
+.brand,
+.session-clock,
+.eyebrow,
+.hint,
+.gaze-help {
+  margin: 0;
+}
+
+.brand {
+  font-family: Palatino, "Palatino Linotype", "Times New Roman", serif;
+  font-size: 1.15rem;
+  letter-spacing: 0.04em;
+}
+
+.session-clock {
+  font-variant-numeric: tabular-nums;
+  font-size: 1.4rem;
+  color: var(--teal-dark);
+}
+
+.panel {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  padding: 32px;
+  box-shadow: var(--shadow);
+}
+
+.eyebrow {
+  color: var(--teal);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+h1,
+h2 {
+  font-family: Palatino, "Palatino Linotype", "Times New Roman", serif;
+  font-weight: 600;
+  line-height: 1.15;
+  margin: 10px 0 12px;
+}
+
+h1 {
+  font-size: clamp(2rem, 5vw, 3.2rem);
+  max-width: 14ch;
+}
+
+h2 {
+  font-size: clamp(1.8rem, 4vw, 2.4rem);
+}
+
+.lede,
+.cue {
+  color: var(--muted);
+  font-size: 1.08rem;
+  line-height: 1.55;
+  max-width: 42rem;
+}
+
+.activity-preview {
+  list-style: none;
+  padding: 0;
+  margin: 28px 0;
+  display: grid;
+  gap: 12px;
+}
+
+.activity-preview li {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+}
+
+.activity-preview span {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--teal);
+  color: white;
+  font-weight: 700;
+}
+
+button {
+  font: inherit;
+  cursor: pointer;
+}
+
+.primary,
+.session-controls button {
+  border: 0;
+  border-radius: 999px;
+  padding: 12px 22px;
+}
+
+.primary {
+  background: var(--teal);
+  color: white;
+  font-size: 1.05rem;
+}
+
+.primary:hover,
+.primary:focus-visible {
+  background: var(--teal-dark);
+}
+
+.hint {
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.session {
+  display: grid;
+  gap: 18px;
+}
+
+.stage {
+  position: relative;
+  min-height: 380px;
+  border-radius: 20px;
+  background:
+    radial-gradient(circle at center, #24545a 0, var(--stage) 62%);
+  overflow: hidden;
+  color: #f4efe6;
+}
+
+.beat-ring {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: 88px;
+  height: 88px;
+  margin: -44px 0 0 -44px;
+  border: 3px solid rgba(244, 239, 230, 0.28);
+  border-radius: 50%;
+  transform: scale(1);
+  transition: transform 90ms linear, border-color 90ms linear;
+  pointer-events: none;
+}
+
+.beat-ring.pulse {
+  transform: scale(1.18);
+  border-color: rgba(201, 132, 42, 0.95);
+}
+
+.hips-figure,
+.arms-figure,
+.gaze-field {
+  position: absolute;
+  inset: 0;
+}
+
+.hips-figure,
+.arms-figure {
+  display: grid;
+  place-items: center;
+}
+
+.body-shape,
+.arm-person {
+  position: relative;
+  width: 180px;
+  height: 240px;
+  transition: transform 180ms ease;
+}
+
+.head-shape,
+.arm-head {
+  width: 46px;
+  height: 46px;
+  margin: 0 auto;
+  border-radius: 50%;
+  background: #f0d7b0;
+}
+
+.torso-shape,
+.arm-torso {
+  width: 70px;
+  height: 90px;
+  margin: 8px auto 0;
+  border-radius: 28px 28px 18px 18px;
+  background: #d9ece8;
+}
+
+.hip-shape {
+  width: 92px;
+  height: 42px;
+  margin: -8px auto 0;
+  border-radius: 20px;
+  background: #c9842a;
+}
+
+.gaze-help {
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 14px;
+  text-align: center;
+  color: rgba(244, 239, 230, 0.82);
+  font-size: 0.95rem;
+}
+
+.gaze-target {
+  position: absolute;
+  width: 54px;
+  height: 54px;
+  margin: -27px 0 0 -27px;
+  border-radius: 50%;
+  border: 3px solid rgba(244, 239, 230, 0.45);
+  background: rgba(244, 239, 230, 0.12);
+  color: transparent;
+}
+
+.gaze-target.active {
+  background: #f0c36a;
+  border-color: #fff4d8;
+  box-shadow: 0 0 0 10px rgba(240, 195, 106, 0.18);
+  animation: target-breathe 1.2s ease-in-out infinite;
+}
+
+.gaze-target:focus-visible {
+  outline: 3px solid #fff4d8;
+  outline-offset: 3px;
+}
+
+.gaze-target.found {
+  background: #7dcec4;
+  border-color: #d9fff8;
+}
+
+.arm-person {
+  width: 240px;
+}
+
+.arm {
+  position: absolute;
+  top: 78px;
+  width: 78px;
+  height: 16px;
+  border-radius: 999px;
+  background: #f0d7b0;
+  transform-origin: center;
+  transition: transform 220ms ease, top 220ms ease, width 220ms ease;
+}
+
+.arm.left {
+  left: 18px;
+}
+
+.arm.right {
+  right: 18px;
+}
+
+.arm-person.reach-up .arm.left {
+  transform: rotate(-78deg);
+  top: 42px;
+}
+
+.arm-person.reach-up .arm.right {
+  transform: rotate(78deg);
+  top: 42px;
+}
+
+.arm-person.open-wide .arm.left,
+.arm-person.open-wide .arm.right {
+  width: 96px;
+  top: 86px;
+}
+
+.arm-person.fold .arm.left {
+  transform: rotate(28deg);
+  top: 92px;
+}
+
+.arm-person.fold .arm.right {
+  transform: rotate(-28deg);
+  top: 92px;
+}
+
+.session-controls {
+  display: flex;
+  gap: 10px;
+}
+
+.session-controls button {
+  background: #ece4d8;
+  color: var(--ink);
+}
+
+#stop-btn {
+  background: transparent;
+  border: 1px solid var(--line);
+}
+
+@keyframes target-breathe {
+  50% {
+    box-shadow: 0 0 0 16px rgba(240, 195, 106, 0.28);
+  }
+}
+
+@media (max-width: 640px) {
+  .panel {
+    padding: 22px;
+  }
+
+  .stage {
+    min-height: 320px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .beat-ring,
+  .body-shape,
+  .arm,
+  .gaze-target.active {
+    animation: none;
+    transition: none;
+  }
+}
