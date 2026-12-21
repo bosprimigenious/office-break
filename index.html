@@ -3,10 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Office Break — 3-minute movement session</title>
+    <title>Office Break — desk movement and stretch</title>
     <meta
       name="description"
-      content="A three-minute browser session that cues office workers to stand, look into the distance, and stretch, with a generated beat."
+      content="A three-minute office session: change position, look away from the screen, then do desk stretches, with generated music at a slow tempo."
     />
     <link rel="stylesheet" href="styles.css" />
   </head>
@@ -20,25 +20,47 @@
       <main>
         <section class="panel" id="screen-home" aria-labelledby="home-title">
           <p class="eyebrow">Desk reset · about 3 minutes</p>
-          <h1 id="home-title">Stand up before the day sits you down.</h1>
+          <h1 id="home-title">Change position, look away, then stretch.</h1>
           <p class="lede">
-            One short session: move your hips, look at distant points, then
-            stretch your arms. A steady beat in the browser marks each cue.
+            A short office sequence you can do beside the desk. The figure uses
+            a side view for sitting and standing posture, then a front view for
+            shoulder, chest, and wrist stretches. Music is generated in the
+            browser between 60 and 72 beats per minute.
           </p>
           <ol class="activity-preview">
             <li>
               <span>1</span>
-              Stand and move your hips and body
+              Change position: sit or stand tall, shift weight, march, then pump the ankles
             </li>
             <li>
               <span>2</span>
-              Look toward distant points on the screen
+              Look away from the screen for three 20-second holds, and blink
             </li>
             <li>
               <span>3</span>
-              Stretch your arms
+              Desk stretches: shrug, roll, chin glide, chest, twist, side bend, and wrists
             </li>
           </ol>
+
+          <fieldset class="posture-choice">
+            <legend>How do you want to move?</legend>
+            <label>
+              <input type="radio" name="posture" value="stand" checked />
+              Standing
+            </label>
+            <label>
+              <input type="radio" name="posture" value="sit" />
+              Seated
+            </label>
+          </fieldset>
+
+          <p class="safety">
+            This is a movement prompt, not medical advice. Stretch until you
+            feel mild tension, not pain. Do not bounce. Keep breathing. If
+            anything hurts, stop. Use a stable chair without wheels if you stay
+            seated.
+          </p>
+
           <button class="primary" id="start-btn" type="button">Start session</button>
           <p class="hint">Sound starts after you press Start. Keep the volume comfortable.</p>
         </section>
@@ -46,32 +68,72 @@
         <section class="panel session" id="screen-session" hidden aria-live="polite">
           <div class="phase-meta">
             <p class="eyebrow" id="phase-label">Activity 1 of 3</p>
-            <h2 id="phase-title">Stand and move</h2>
-            <p class="cue" id="phase-cue">Shift your weight with the beat.</p>
+            <h2 id="phase-title">Change position</h2>
+            <p class="cue" id="phase-cue">Sit or stand tall.</p>
+            <p class="hold-line" id="hold-line" hidden></p>
+            <p class="source-line" id="phase-source"></p>
+            <p class="safety session-safety">
+              Mild tension is enough. If a movement hurts, skip it and keep breathing.
+            </p>
           </div>
 
           <div class="stage" id="stage">
             <div class="beat-ring" id="beat-ring" aria-hidden="true"></div>
+            <p class="tempo-readout" id="tempo-readout">72 BPM · 110 Hz</p>
 
-            <div class="hips-figure" id="hips-figure" hidden>
-              <div class="body-shape" id="body-shape">
-                <div class="head-shape"></div>
-                <div class="torso-shape"></div>
-                <div class="hip-shape"></div>
-              </div>
+            <div class="figure-wrap" id="figure-wrap">
+              <svg
+                id="figure-side"
+                class="figure figure-side pose-ready is-stand"
+                viewBox="0 0 360 340"
+                role="img"
+                aria-label="Side view of desk posture"
+              >
+                <rect class="floor" x="28" y="314" width="304" height="3" rx="1.5"></rect>
+                <g class="desk" aria-hidden="true">
+                  <rect class="desk-top" x="226" y="168" width="112" height="8" rx="2"></rect>
+                  <rect class="desk-leg" x="234" y="176" width="7" height="138" rx="2"></rect>
+                  <rect class="desk-leg" x="322" y="176" width="7" height="138" rx="2"></rect>
+                  <rect class="monitor" x="258" y="88" width="66" height="48" rx="4"></rect>
+                  <rect class="monitor-screen" x="264" y="94" width="54" height="36" rx="2"></rect>
+                  <rect class="monitor-stand" x="285" y="136" width="12" height="32" rx="2"></rect>
+                  <rect class="monitor-base" x="274" y="164" width="34" height="5" rx="2"></rect>
+                </g>
+                <g class="chair" aria-hidden="true">
+                  <rect class="chair-back" x="84" y="108" width="13" height="94" rx="4"></rect>
+                  <rect class="chair-seat" x="84" y="198" width="92" height="12" rx="3"></rect>
+                  <rect class="chair-leg" x="94" y="210" width="8" height="104" rx="2"></rect>
+                  <rect class="chair-leg" x="156" y="210" width="8" height="104" rx="2"></rect>
+                </g>
+                <g class="person" id="side-person"></g>
+              </svg>
+
+              <svg
+                id="figure-front"
+                class="figure figure-front pose-ready is-stand"
+                viewBox="0 0 280 340"
+                role="img"
+                aria-label="Front view of desk stretch"
+                hidden
+              >
+                <rect class="floor" x="24" y="314" width="232" height="3" rx="1.5"></rect>
+                <g class="chair" aria-hidden="true">
+                  <rect class="chair-back" x="86" y="128" width="108" height="14" rx="4"></rect>
+                  <rect class="chair-seat" x="78" y="188" width="124" height="12" rx="3"></rect>
+                  <rect class="chair-leg" x="88" y="200" width="8" height="114" rx="2"></rect>
+                  <rect class="chair-leg" x="184" y="200" width="8" height="114" rx="2"></rect>
+                </g>
+                <g class="person" id="front-person"></g>
+              </svg>
             </div>
 
             <div class="gaze-field" id="gaze-field" hidden>
-              <p class="gaze-help">Look at the glowing point. Click it after you find it.</p>
-            </div>
-
-            <div class="arms-figure" id="arms-figure" hidden>
-              <div class="arm-person" id="arm-person">
-                <div class="arm left" id="arm-left"></div>
-                <div class="arm-head"></div>
-                <div class="arm-torso"></div>
-                <div class="arm right" id="arm-right"></div>
-              </div>
+              <p class="gaze-kicker">Look away from this screen</p>
+              <p class="gaze-direction" id="gaze-direction">Look far to the left</p>
+              <p class="gaze-hold" id="gaze-hold">Hold for 20 seconds</p>
+              <p class="gaze-help">
+                Find a window, hallway, or far wall. Blink often. Do not keep reading this page.
+              </p>
             </div>
           </div>
 
@@ -83,9 +145,9 @@
 
         <section class="panel" id="screen-done" hidden aria-labelledby="done-title">
           <p class="eyebrow">Session complete</p>
-          <h1 id="done-title">You moved. That is the point.</h1>
+          <h1 id="done-title">You changed position and looked away.</h1>
           <p class="lede" id="done-summary">
-            Three minutes of standing, looking far away, and stretching.
+            Three minutes of moving, distant looking, and desk stretches.
           </p>
           <button class="primary" id="again-btn" type="button">Start another session</button>
         </section>
