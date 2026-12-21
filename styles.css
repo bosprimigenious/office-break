@@ -213,7 +213,7 @@ button {
 
 .stage {
   position: relative;
-  min-height: 440px;
+  min-height: 480px;
   border-radius: 20px;
   background:
     radial-gradient(circle at center, #24545a 0, var(--stage) 62%);
@@ -236,7 +236,7 @@ button {
   transform: scale(1);
   transition: transform 90ms linear, border-color 90ms linear;
   pointer-events: none;
-  opacity: 0.45;
+  opacity: 0;
 }
 
 .beat-ring.pulse {
@@ -265,7 +265,7 @@ button {
 }
 
 .figure {
-  width: min(420px, 92%);
+  width: min(380px, 84%);
   height: auto;
 }
 
@@ -346,28 +346,35 @@ button {
   stroke-linecap: round;
 }
 
-.figure .bone {
-  fill: none;
+.figure .limb.pants,
+.figure .pelvis-fill {
+  fill: #8eaaae;
 }
 
-.figure .bone.pants {
-  stroke: #3d5c62;
+.figure .limb.shirt,
+.figure .torso-fill {
+  fill: #d5ebe6;
 }
 
-.figure .bone.shirt {
-  stroke: #d5ebe6;
+.figure .limb.skin,
+.figure .hand-fill,
+.figure .head-fill,
+.figure .neck-fill {
+  fill: #e8c9a0;
 }
 
-.figure .bone.skin {
-  stroke: #e8c9a0;
+.figure .shoe-fill {
+  fill: #2c4146;
+  stroke: #d7cfc2;
+  stroke-width: 1;
 }
 
-.figure .bone.shoe {
-  stroke: #24383c;
+.figure .far {
+  opacity: 0.55;
 }
 
-.figure .bone.far {
-  opacity: 0.5;
+.figure .nose-fill {
+  fill: #e0b888;
 }
 
 .figure .head-fill {

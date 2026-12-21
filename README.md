@@ -12,7 +12,7 @@ The page generates music in the browser with the Web Audio API. No audio file an
 
 Choose **Standing** or **Seated** before you start. Use a stable chair without wheels if you stay seated.
 
-Music uses three slow modes: 72 BPM with a 110 Hz pad while changing position, 60 BPM with a 98 Hz pad while looking away, and 66 BPM with an 87 Hz pad during stretches. A 2019 meta-analysis of music and stress found a trend toward larger effects for 60–80 BPM music. That is a relaxation cue, not a medical claim about this site.
+Music stays in C major for the whole session: 68 BPM while changing position, 60 BPM while looking away, and 64 BPM during stretches. The bed is a quiet pad plus a sparse pentatonic phrase. A 2019 meta-analysis of music and stress found a trend toward larger effects for 60–80 BPM music. That is a relaxation cue, not a medical claim about this site.
 
 ## Safety
 

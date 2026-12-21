@@ -206,31 +206,19 @@
   };
 
   const MUSIC = {
-    move: {
-      bpm: 72,
-      pad: [110, 164.81, 220],
-      melody: [220, 261.63, 329.63, 293.66, 246.94, 220, 196, 220],
-      bass: 55,
-      master: 0.18,
-      label: "110 Hz",
-    },
-    gaze: {
-      bpm: 60,
-      pad: [98, 146.83, 196],
-      melody: [196, 0, 146.83, 0, 174.61, 0, 146.83, 0],
-      bass: 49,
-      master: 0.11,
-      label: "98 Hz",
-    },
-    stretch: {
-      bpm: 66,
-      pad: [87.31, 130.81, 174.61],
-      melody: [174.61, 196, 220, 196, 174.61, 164.81, 146.83, 174.61],
-      bass: 43.65,
-      master: 0.15,
-      label: "87 Hz",
-    },
+    move: { bpm: 68, master: 0.13, label: "soft pulse" },
+    gaze: { bpm: 60, master: 0.08, label: "slow pad" },
+    stretch: { bpm: 64, master: 0.11, label: "easy phrase" },
   };
+
+  const CHORDS = [
+    [130.81, 196.0, 261.63],
+    [110.0, 164.81, 220.0],
+    [87.31, 130.81, 174.61],
+    [98.0, 146.83, 196.0],
+  ];
+
+  const MELODY = [261.63, 329.63, 392.0, 329.63, 293.66, 261.63, 246.94, 261.63];
 
   const homeScreen = document.getElementById("screen-home");
   const sessionScreen = document.getElementById("screen-session");
@@ -271,8 +259,9 @@
     moveIndex: -1,
     poseName: "ready",
     beatCount: 0,
-    bpm: 72,
+    bpm: 68,
     music: "move",
+    chordIndex: 0,
     audio: null,
     schedulerId: 0,
     rafId: 0,
@@ -343,10 +332,10 @@
     const master = ctx.createGain();
     const filter = ctx.createBiquadFilter();
     filter.type = "lowpass";
-    filter.frequency.value = 1400;
-    master.gain.value = 0.18;
+    filter.frequency.value = 1800;
+    master.gain.value = 0.13;
     master.connect(filter).connect(ctx.destination);
-    state.audio = { ctx, master, filter };
+    state.audio = { ctx, master, filter, padOsc: [], padGain: [] };
     return state.audio;
   }
 
@@ -359,80 +348,104 @@
       }
     });
     state.padNodes = [];
+    if (state.audio) {
+      state.audio.padOsc = [];
+      state.audio.padGain = [];
+    }
   }
 
-  function startPad(frequencies) {
+  function currentChord() {
+    return CHORDS[state.chordIndex % CHORDS.length];
+  }
+
+  function startPad() {
     stopPad();
     const { ctx, master } = state.audio;
-    frequencies.forEach((frequency, index) => {
+    currentChord().forEach((frequency, index) => {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
-      osc.type = index === 0 ? "sine" : "triangle";
+      osc.type = "sine";
       osc.frequency.value = frequency;
-      osc.detune.value = index === 2 ? 6 : index === 1 ? -4 : 0;
-      gain.gain.value = index === 0 ? 0.05 : index === 1 ? 0.028 : 0.016;
-      if (pan) {
-        pan.pan.value = index === 0 ? 0 : index === 1 ? -0.25 : 0.25;
-        osc.connect(gain).connect(pan).connect(master);
-      } else {
-        osc.connect(gain).connect(master);
-      }
+      gain.gain.value = index === 0 ? 0.034 : index === 1 ? 0.02 : 0.012;
+      osc.connect(gain).connect(master);
       osc.start();
       state.padNodes.push(osc);
+      state.audio.padOsc.push(osc);
+      state.audio.padGain.push(gain);
     });
   }
 
-  function playTone(time, frequency, duration, gainValue, type) {
+  function setChord(index, time) {
+    state.chordIndex = index % CHORDS.length;
+    if (!state.audio || !state.audio.padOsc.length) {
+      return;
+    }
+    currentChord().forEach((frequency, voice) => {
+      state.audio.padOsc[voice].frequency.setTargetAtTime(frequency, time, 0.35);
+    });
+  }
+
+  function playTone(time, frequency, duration, gainValue) {
     if (!frequency) {
       return;
     }
     const { ctx, master } = state.audio;
     const osc = ctx.createOscillator();
+    const overtone = ctx.createOscillator();
+    const overtoneGain = ctx.createGain();
     const gain = ctx.createGain();
-    osc.type = type;
+    osc.type = "sine";
+    overtone.type = "sine";
     osc.frequency.setValueAtTime(frequency, time);
+    overtone.frequency.setValueAtTime(frequency * 2, time);
+    overtoneGain.gain.value = 0.18;
     gain.gain.setValueAtTime(0.0001, time);
-    gain.gain.exponentialRampToValueAtTime(gainValue, time + 0.03);
+    gain.gain.exponentialRampToValueAtTime(gainValue, time + 0.08);
     gain.gain.exponentialRampToValueAtTime(0.0001, time + duration);
-    osc.connect(gain).connect(master);
+    osc.connect(gain);
+    overtone.connect(overtoneGain).connect(gain);
+    gain.connect(master);
     osc.start(time);
-    osc.stop(time + duration + 0.04);
+    overtone.start(time);
+    osc.stop(time + duration + 0.05);
+    overtone.stop(time + duration + 0.05);
   }
 
   function applyMusicMode(move) {
     const spec = MUSIC[move.music];
+    const modeChanged = state.music !== move.music;
     state.bpm = spec.bpm;
     state.music = move.music;
-    const modeLabel = move.music === "gaze" ? "look-away" : move.music;
-    tempoReadout.textContent = `${spec.bpm} BPM · ${spec.label} · ${modeLabel}`;
+    tempoReadout.textContent = `${spec.bpm} BPM · ${spec.label}`;
     if (!state.audio) {
       return;
     }
-    startPad(spec.pad);
-    state.audio.master.gain.setTargetAtTime(spec.master, state.audio.ctx.currentTime, 0.08);
+    if (!state.audio.padOsc.length) {
+      startPad();
+    }
+    state.audio.master.gain.setTargetAtTime(spec.master, state.audio.ctx.currentTime, 0.2);
     state.audio.filter.frequency.setTargetAtTime(
-      move.music === "gaze" ? 900 : move.music === "stretch" ? 1200 : 1500,
+      move.music === "gaze" ? 1200 : 1800,
       state.audio.ctx.currentTime,
-      0.1
+      0.25
     );
+    if (modeChanged && move.music === "gaze") {
+      setChord(0, state.audio.ctx.currentTime);
+    }
   }
 
   function scheduleBeat(time, beatIndex) {
-    const spec = MUSIC[state.music];
-    const accent = beatIndex % 4 === 0;
-    const melodyNote = spec.melody[beatIndex % spec.melody.length];
+    if (beatIndex % 8 === 0) {
+      setChord(Math.floor(beatIndex / 8), time);
+    }
     if (state.music === "gaze") {
-      playTone(time, accent ? spec.pad[0] : 0, 0.42, 0.16, "sine");
-      if (accent) {
-        playTone(time, spec.melody[0], 0.8, 0.08, "sine");
+      if (beatIndex % 8 === 0) {
+        playTone(time, 261.63, 2.4, 0.028);
       }
       return;
     }
-    playTone(time, accent ? spec.bass : spec.pad[1], accent ? 0.28 : 0.16, accent ? 0.22 : 0.1, "sine");
-    playTone(time, melodyNote, state.music === "stretch" ? 0.36 : 0.22, 0.09, "triangle");
-    if (beatIndex % 2 === 1 && state.music === "move") {
-      playTone(time, spec.pad[2], 0.08, 0.05, "sine");
+    if (beatIndex % 2 === 0) {
+      playTone(time, MELODY[(beatIndex / 2) % MELODY.length], 1.15, 0.038);
     }
   }
 
@@ -475,82 +488,94 @@
     }
   }
 
-  function bone(group, a, b, width, className) {
+  function limb(group, a, b, width, className) {
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const length = Math.max(8, Math.hypot(dx, dy));
+    const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
     group.appendChild(
-      svgEl("line", {
-        x1: a[0],
-        y1: a[1],
-        x2: b[0],
-        y2: b[1],
-        "stroke-width": width,
-        "stroke-linecap": "round",
+      svgEl("rect", {
+        x: a[0],
+        y: a[1] - width / 2,
+        width: length,
+        height: width,
+        rx: width / 2,
         class: className,
+        transform: `rotate(${angle} ${a[0]} ${a[1]})`,
       })
     );
-  }
-
-  function joint(group, point, radius) {
-    group.appendChild(svgEl("circle", { cx: point[0], cy: point[1], r: radius, class: "joint" }));
   }
 
   function sidePose(pose) {
     const sit = state.posture === "sit";
     const base = sit
       ? {
-          head: [150, 72],
-          neck: [146, 96],
-          shoulder: [142, 118],
-          hip: [128, 188],
-          farKnee: [188, 194],
-          farAnkle: [190, 306],
-          farToe: [216, 312],
-          knee: [200, 192],
-          ankle: [202, 306],
-          toe: [230, 312],
-          farElbow: [150, 154],
-          farWrist: [158, 188],
-          elbow: [168, 150],
-          wrist: [196, 168],
+          head: [138, 74],
+          neck: [134, 98],
+          shoulder: [130, 120],
+          hip: [122, 192],
+          farHip: [116, 194],
+          farKnee: [186, 198],
+          farAnkle: [188, 308],
+          farHeel: [180, 318],
+          farToe: [210, 318],
+          knee: [198, 196],
+          ankle: [200, 308],
+          heel: [190, 318],
+          toe: [224, 318],
+          farElbow: [138, 156],
+          farWrist: [156, 186],
+          elbow: [150, 156],
+          wrist: [172, 186],
         }
       : {
-          head: [176, 56],
-          neck: [172, 82],
-          shoulder: [168, 108],
-          hip: [160, 176],
-          farKnee: [154, 242],
-          farAnkle: [152, 300],
-          farToe: [176, 308],
-          knee: [164, 242],
-          ankle: [162, 300],
-          toe: [188, 308],
-          farElbow: [160, 154],
-          farWrist: [158, 196],
-          elbow: [176, 156],
-          wrist: [174, 198],
+          head: [168, 66],
+          neck: [164, 90],
+          shoulder: [160, 112],
+          hip: [156, 188],
+          farHip: [150, 190],
+          farKnee: [152, 252],
+          farAnkle: [150, 310],
+          farHeel: [142, 318],
+          farToe: [170, 318],
+          knee: [164, 252],
+          ankle: [162, 310],
+          heel: [152, 318],
+          toe: [186, 318],
+          farElbow: [154, 156],
+          farWrist: [152, 196],
+          elbow: [166, 156],
+          wrist: [164, 198],
         };
 
     if (pose === "shift-left" || pose === "shift-right") {
-      const dx = pose === "shift-left" ? -8 : 8;
-      Object.keys(base).forEach((key) => {
+      const dx = pose === "shift-left" ? -6 : 6;
+      ["head", "neck", "shoulder", "hip", "farHip", "farElbow", "farWrist", "elbow", "wrist"].forEach((key) => {
         base[key] = [base[key][0] + dx, base[key][1]];
       });
+      if (!sit) {
+        base.hip = [base.hip[0] + dx, base.hip[1]];
+      }
     }
     if (pose === "march-left" || pose === "march-right") {
       if (sit) {
-        base.knee = [198, 164];
+        base.knee = [190, 168];
         base.ankle = [214, 214];
+        base.heel = [206, 222];
         base.toe = [236, 220];
       } else {
-        base.knee = [190, 214];
+        base.knee = [186, 214];
         base.ankle = [176, 262];
+        base.heel = [168, 270];
         base.toe = [198, 268];
       }
     }
     if (pose === "ankle-up") {
-      base.toe = [base.ankle[0] + 18, base.ankle[1] - 10];
+      base.toe = [base.toe[0] - 4, 308];
     }
     if (pose === "ankle-down") {
-      base.toe = [base.ankle[0] + 22, base.ankle[1] + 10];
+      base.toe = [base.toe[0] + 4, 322];
+      base.heel = [base.heel[0], 312];
     }
     return base;
   }
@@ -559,34 +584,34 @@
     const sit = state.posture === "sit";
     const base = sit
       ? {
-          head: [140, 68],
-          neck: [140, 94],
-          shoulderL: [108, 116],
-          shoulderR: [172, 116],
-          hip: [140, 186],
-          kneeL: [108, 202],
-          kneeR: [172, 202],
-          ankleL: [108, 300],
-          ankleR: [172, 300],
-          elbowL: [90, 156],
-          elbowR: [190, 156],
-          wristL: [90, 194],
-          wristR: [190, 194],
+          head: [140, 70],
+          neck: [140, 96],
+          shoulderL: [112, 118],
+          shoulderR: [168, 118],
+          hip: [140, 192],
+          kneeL: [112, 206],
+          kneeR: [168, 206],
+          ankleL: [112, 308],
+          ankleR: [168, 308],
+          elbowL: [96, 156],
+          elbowR: [184, 156],
+          wristL: [100, 188],
+          wristR: [180, 188],
         }
       : {
-          head: [140, 56],
+          head: [140, 58],
           neck: [140, 84],
-          shoulderL: [108, 110],
-          shoulderR: [172, 110],
+          shoulderL: [110, 108],
+          shoulderR: [170, 108],
           hip: [140, 176],
-          kneeL: [122, 240],
-          kneeR: [158, 240],
-          ankleL: [122, 300],
-          ankleR: [158, 300],
-          elbowL: [90, 156],
-          elbowR: [190, 156],
-          wristL: [90, 198],
-          wristR: [190, 198],
+          kneeL: [122, 246],
+          kneeR: [158, 246],
+          ankleL: [122, 308],
+          ankleR: [158, 308],
+          elbowL: [96, 154],
+          elbowR: [184, 154],
+          wristL: [96, 196],
+          wristR: [184, 196],
         };
 
     if (pose === "shrug-up" || pose === "shrug-hold") {
@@ -594,107 +619,179 @@
       base.shoulderR = [base.shoulderR[0], base.shoulderR[1] - 10];
       base.elbowL = [base.elbowL[0], base.elbowL[1] - 8];
       base.elbowR = [base.elbowR[0], base.elbowR[1] - 8];
+      base.wristL = [base.wristL[0], base.wristL[1] - 8];
+      base.wristR = [base.wristR[0], base.wristR[1] - 8];
     }
     if (pose === "roll-back") {
-      base.elbowL = [base.elbowL[0] - 8, base.elbowL[1] - 6];
-      base.elbowR = [base.elbowR[0] + 8, base.elbowR[1] - 6];
+      base.elbowL = [base.elbowL[0] - 8, base.elbowL[1] - 4];
+      base.elbowR = [base.elbowR[0] + 8, base.elbowR[1] - 4];
     }
     if (pose === "roll-forward") {
       base.elbowL = [base.elbowL[0] + 6, base.elbowL[1] + 4];
       base.elbowR = [base.elbowR[0] - 6, base.elbowR[1] + 4];
     }
     if (pose === "glide") {
-      base.head = [base.head[0], base.head[1] + 4];
-      base.neck = [base.neck[0], base.neck[1] + 2];
+      base.head = [base.head[0], base.head[1] + 3];
     }
     if (pose === "chest") {
-      base.elbowL = [78, base.shoulderL[1]];
-      base.elbowR = [202, base.shoulderR[1]];
-      base.wristL = [48, base.shoulderL[1] - 4];
-      base.wristR = [232, base.shoulderR[1] - 4];
+      base.elbowL = [78, base.shoulderL[1] + 2];
+      base.elbowR = [202, base.shoulderR[1] + 2];
+      base.wristL = [50, base.shoulderL[1]];
+      base.wristR = [230, base.shoulderR[1]];
     }
     if (pose === "twist-left") {
-      base.shoulderL = [base.shoulderL[0] - 10, base.shoulderL[1] + 4];
-      base.shoulderR = [base.shoulderR[0] - 16, base.shoulderR[1] - 2];
-      base.head = [base.head[0] - 10, base.head[1]];
+      base.shoulderL = [base.shoulderL[0] - 8, base.shoulderL[1] + 2];
+      base.shoulderR = [base.shoulderR[0] - 14, base.shoulderR[1]];
+      base.head = [base.head[0] - 8, base.head[1]];
+      base.elbowL = [base.elbowL[0] - 10, base.elbowL[1]];
+      base.wristL = [base.wristL[0] - 8, base.wristL[1]];
     }
     if (pose === "twist-right") {
-      base.shoulderR = [base.shoulderR[0] + 10, base.shoulderR[1] + 4];
-      base.shoulderL = [base.shoulderL[0] + 16, base.shoulderL[1] - 2];
-      base.head = [base.head[0] + 10, base.head[1]];
+      base.shoulderR = [base.shoulderR[0] + 8, base.shoulderR[1] + 2];
+      base.shoulderL = [base.shoulderL[0] + 14, base.shoulderL[1]];
+      base.head = [base.head[0] + 8, base.head[1]];
+      base.elbowR = [base.elbowR[0] + 10, base.elbowR[1]];
+      base.wristR = [base.wristR[0] + 8, base.wristR[1]];
     }
     if (pose === "side-left" || pose === "side-right") {
       const dir = pose === "side-left" ? -1 : 1;
-      base.head = [base.head[0] + dir * 12, base.head[1] + 4];
-      base.shoulderL = [base.shoulderL[0] + dir * 8, base.shoulderL[1] - 18];
-      base.shoulderR = [base.shoulderR[0] + dir * 8, base.shoulderR[1] - 18];
-      base.elbowL = [base.shoulderL[0] - 4, base.shoulderL[1] - 28];
-      base.elbowR = [base.shoulderR[0] + 4, base.shoulderR[1] - 28];
-      base.wristL = [base.elbowL[0] - 2, base.elbowL[1] - 26];
-      base.wristR = [base.elbowR[0] + 2, base.elbowR[1] - 26];
+      base.head = [base.head[0] + dir * 10, base.head[1] + 2];
+      base.shoulderL = [base.shoulderL[0] + dir * 6, base.shoulderL[1] - 8];
+      base.shoulderR = [base.shoulderR[0] + dir * 6, base.shoulderR[1] - 8];
+      base.elbowL = [base.shoulderL[0] - 2, base.shoulderL[1] - 28];
+      base.elbowR = [base.shoulderR[0] + 2, base.shoulderR[1] - 28];
+      base.wristL = [base.elbowL[0], base.elbowL[1] - 26];
+      base.wristR = [base.elbowR[0], base.elbowR[1] - 26];
     }
     if (pose === "wrist-down") {
-      base.wristL = [base.wristL[0] - 8, base.wristL[1] + 10];
-      base.wristR = [base.wristR[0] + 8, base.wristR[1] + 10];
+      base.wristL = [base.wristL[0] - 4, base.wristL[1] + 12];
+      base.wristR = [base.wristR[0] + 4, base.wristR[1] + 12];
     }
     if (pose === "wrist-up") {
-      base.wristL = [base.wristL[0] - 6, base.wristL[1] - 10];
-      base.wristR = [base.wristR[0] + 6, base.wristR[1] - 10];
+      base.wristL = [base.wristL[0] - 2, base.wristL[1] - 10];
+      base.wristR = [base.wristR[0] + 2, base.wristR[1] - 10];
     }
     return base;
+  }
+
+  function drawFoot(group, heel, toe, far) {
+    const x = Math.min(heel[0], toe[0]) - 2;
+    const y = Math.min(heel[1], toe[1]) - 6;
+    group.appendChild(
+      svgEl("ellipse", {
+        cx: (heel[0] + toe[0]) / 2,
+        cy: 318,
+        rx: Math.max(14, Math.abs(toe[0] - heel[0]) / 2 + 4),
+        ry: 5,
+        class: far ? "shoe-fill far" : "shoe-fill",
+      })
+    );
+    return { x, y };
   }
 
   function drawSide(pose) {
     const p = sidePose(pose);
     clearGroup(sidePerson);
-    bone(sidePerson, p.hip, p.farKnee, 13, "bone pants far");
-    bone(sidePerson, p.farKnee, p.farAnkle, 12, "bone pants far");
-    bone(sidePerson, p.farAnkle, p.farToe, 8, "bone shoe far");
-    bone(sidePerson, p.shoulder, p.farElbow, 12, "bone shirt far");
-    bone(sidePerson, p.farElbow, p.farWrist, 10, "bone skin far");
-    bone(sidePerson, p.shoulder, p.hip, 28, "bone shirt");
-    bone(sidePerson, p.neck, p.shoulder, 12, "bone skin");
-    bone(sidePerson, p.hip, p.knee, 15, "bone pants");
-    bone(sidePerson, p.knee, p.ankle, 13, "bone pants");
-    bone(sidePerson, p.ankle, p.toe, 9, "bone shoe");
-    bone(sidePerson, p.shoulder, p.elbow, 13, "bone shirt");
-    bone(sidePerson, p.elbow, p.wrist, 11, "bone skin");
-    sidePerson.appendChild(svgEl("circle", { cx: p.head[0], cy: p.head[1], r: 18, class: "head-fill" }));
-    sidePerson.appendChild(svgEl("circle", { cx: p.head[0] + 10, cy: p.head[1] - 2, r: 2.1, class: "eye-fill" }));
-    joint(sidePerson, p.knee, 4);
-    joint(sidePerson, p.elbow, 3.5);
+    limb(sidePerson, p.farHip, p.farKnee, 14, "limb pants far");
+    limb(sidePerson, p.farKnee, p.farAnkle, 12, "limb pants far");
+    drawFoot(sidePerson, p.farHeel, p.farToe, true);
+    limb(sidePerson, p.shoulder, p.farElbow, 12, "limb shirt far");
+    limb(sidePerson, p.farElbow, p.farWrist, 10, "limb skin far");
+    sidePerson.appendChild(
+      svgEl("path", {
+        d: `M${p.shoulder[0] - 16} ${p.shoulder[1] - 4}
+            C${p.shoulder[0] - 18} ${p.hip[1] - 20}, ${p.hip[0] - 16} ${p.hip[1] - 8}, ${p.hip[0] - 14} ${p.hip[1]}
+            L${p.hip[0] + 16} ${p.hip[1]}
+            C${p.hip[0] + 18} ${p.hip[1] - 18}, ${p.shoulder[0] + 16} ${p.shoulder[1] + 8}, ${p.shoulder[0] + 12} ${p.shoulder[1] - 6}
+            Z`,
+        class: "torso-fill",
+      })
+    );
+    sidePerson.appendChild(
+      svgEl("ellipse", {
+        cx: p.hip[0],
+        cy: p.hip[1] + 2,
+        rx: 16,
+        ry: 10,
+        class: "pelvis-fill",
+      })
+    );
+    limb(sidePerson, p.hip, p.knee, 17, "limb pants");
+    limb(sidePerson, p.knee, p.ankle, 14, "limb pants");
+    sidePerson.appendChild(svgEl("circle", { cx: p.knee[0], cy: p.knee[1], r: 7, class: "pelvis-fill" }));
+    drawFoot(sidePerson, p.heel, p.toe, false);
+    limb(sidePerson, p.shoulder, p.elbow, 13, "limb shirt");
+    limb(sidePerson, p.elbow, p.wrist, 11, "limb skin");
+    sidePerson.appendChild(svgEl("ellipse", { cx: p.wrist[0] + 4, cy: p.wrist[1] + 2, rx: 7, ry: 5, class: "hand-fill" }));
+    sidePerson.appendChild(
+      svgEl("rect", {
+        x: p.neck[0] - 6,
+        y: p.neck[1] - 8,
+        width: 12,
+        height: 18,
+        rx: 5,
+        class: "neck-fill",
+      })
+    );
+    sidePerson.appendChild(svgEl("ellipse", { cx: p.head[0], cy: p.head[1], rx: 16, ry: 18, class: "head-fill" }));
+    sidePerson.appendChild(svgEl("ellipse", { cx: p.head[0] - 12, cy: p.head[1] + 2, rx: 3.5, ry: 5, class: "head-fill" }));
+    sidePerson.appendChild(svgEl("circle", { cx: p.head[0] + 8, cy: p.head[1] - 2, r: 2, class: "eye-fill" }));
+    sidePerson.appendChild(
+      svgEl("path", {
+        d: `M${p.head[0] + 14} ${p.head[1] + 1} l7 3 h-7 z`,
+        class: "nose-fill",
+      })
+    );
   }
 
   function drawFront(pose) {
     const p = frontPose(pose);
+    const sit = state.posture === "sit";
     clearGroup(frontPerson);
-    bone(frontPerson, p.hip, p.kneeL, 16, "bone pants");
-    bone(frontPerson, p.kneeL, p.ankleL, 14, "bone pants");
-    bone(frontPerson, p.hip, p.kneeR, 16, "bone pants");
-    bone(frontPerson, p.kneeR, p.ankleR, 14, "bone pants");
-    bone(frontPerson, [p.ankleL[0] - 8, p.ankleL[1] + 6], [p.ankleL[0] + 10, p.ankleL[1] + 6], 8, "bone shoe");
-    bone(frontPerson, [p.ankleR[0] - 8, p.ankleR[1] + 6], [p.ankleR[0] + 10, p.ankleR[1] + 6], 8, "bone shoe");
-    bone(frontPerson, p.shoulderL, p.shoulderR, 26, "bone shirt");
-    bone(frontPerson, p.neck, [p.hip[0], p.hip[1] - 10], 28, "bone shirt");
-    bone(frontPerson, [p.hip[0] - 24, p.hip[1]], [p.hip[0] + 24, p.hip[1]], 16, "bone pants");
+    limb(frontPerson, [p.hip[0] - 12, p.hip[1]], p.kneeL, 15, "limb pants");
+    limb(frontPerson, p.kneeL, p.ankleL, 13, "limb pants");
+    limb(frontPerson, [p.hip[0] + 12, p.hip[1]], p.kneeR, 15, "limb pants");
+    limb(frontPerson, p.kneeR, p.ankleR, 13, "limb pants");
+    frontPerson.appendChild(svgEl("ellipse", { cx: p.ankleL[0], cy: 318, rx: 14, ry: 5, class: "shoe-fill" }));
+    frontPerson.appendChild(svgEl("ellipse", { cx: p.ankleR[0], cy: 318, rx: 14, ry: 5, class: "shoe-fill" }));
     frontPerson.appendChild(
-      svgEl("circle", { cx: p.wristL[0], cy: p.wristL[1], r: 7, class: "head-fill" })
+      svgEl("path", {
+        d: `M${p.shoulderL[0]} ${p.shoulderL[1]}
+            L${p.shoulderR[0]} ${p.shoulderR[1]}
+            L${p.hip[0] + 22} ${p.hip[1] - 4}
+            L${p.hip[0] - 22} ${p.hip[1] - 4}
+            Z`,
+        class: "torso-fill",
+      })
     );
     frontPerson.appendChild(
-      svgEl("circle", { cx: p.wristR[0], cy: p.wristR[1], r: 7, class: "head-fill" })
+      svgEl("ellipse", {
+        cx: p.hip[0],
+        cy: p.hip[1],
+        rx: sit ? 26 : 22,
+        ry: 11,
+        class: "pelvis-fill",
+      })
     );
-    bone(frontPerson, p.shoulderL, p.elbowL, 14, "bone shirt");
-    bone(frontPerson, p.elbowL, p.wristL, 12, "bone skin");
-    bone(frontPerson, p.shoulderR, p.elbowR, 14, "bone shirt");
-    bone(frontPerson, p.elbowR, p.wristR, 12, "bone skin");
-    bone(frontPerson, p.neck, [p.head[0], p.head[1] + 16], 12, "bone skin");
-    frontPerson.appendChild(svgEl("circle", { cx: p.head[0], cy: p.head[1], r: 22, class: "head-fill" }));
-    frontPerson.appendChild(svgEl("circle", { cx: p.head[0] - 7, cy: p.head[1] - 2, r: 2.2, class: "eye-fill" }));
-    frontPerson.appendChild(svgEl("circle", { cx: p.head[0] + 7, cy: p.head[1] - 2, r: 2.2, class: "eye-fill" }));
-    joint(frontPerson, p.kneeL, 4);
-    joint(frontPerson, p.kneeR, 4);
-    joint(frontPerson, p.elbowL, 3.5);
-    joint(frontPerson, p.elbowR, 3.5);
+    limb(frontPerson, p.shoulderL, p.elbowL, 13, "limb shirt");
+    limb(frontPerson, p.elbowL, p.wristL, 11, "limb skin");
+    limb(frontPerson, p.shoulderR, p.elbowR, 13, "limb shirt");
+    limb(frontPerson, p.elbowR, p.wristR, 11, "limb skin");
+    frontPerson.appendChild(svgEl("circle", { cx: p.wristL[0], cy: p.wristL[1], r: 7, class: "hand-fill" }));
+    frontPerson.appendChild(svgEl("circle", { cx: p.wristR[0], cy: p.wristR[1], r: 7, class: "hand-fill" }));
+    frontPerson.appendChild(
+      svgEl("rect", {
+        x: p.neck[0] - 7,
+        y: p.neck[1] - 6,
+        width: 14,
+        height: 16,
+        rx: 6,
+        class: "neck-fill",
+      })
+    );
+    frontPerson.appendChild(svgEl("ellipse", { cx: p.head[0], cy: p.head[1], rx: 20, ry: 22, class: "head-fill" }));
+    frontPerson.appendChild(svgEl("circle", { cx: p.head[0] - 7, cy: p.head[1] - 2, r: 2.1, class: "eye-fill" }));
+    frontPerson.appendChild(svgEl("circle", { cx: p.head[0] + 7, cy: p.head[1] - 2, r: 2.1, class: "eye-fill" }));
   }
 
   function applyFigure(move, elapsed) {
@@ -790,6 +887,7 @@
       await audio.ctx.resume();
     }
     state.beatCount = 0;
+    state.chordIndex = 0;
     state.nextNoteTime = audio.ctx.currentTime + 0.05;
     state.musicPlaying = true;
     applyMusicMode(currentMove(state.elapsed));
@@ -886,8 +984,9 @@
         pose: state.poseName,
         movePose: move.pose,
         bpm: state.bpm,
-        padHz: spec.pad[0],
+        chordRoot: currentChord()[0],
         music: state.music,
+        musicLabel: spec.label,
         posture: state.posture,
         beatCount: state.beatCount,
         sessionMs: SESSION_MS,
