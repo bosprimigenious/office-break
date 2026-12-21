@@ -12,6 +12,10 @@ The page generates a steady beat in the browser with the Web Audio API. No audio
 
 The session clock is three minutes. You can pause or end early.
 
+## Live site
+
+The published frontend is at [https://bosprimigenious.github.io/office-break/](https://bosprimigenious.github.io/office-break/).
+
 ## How to run
 
 From this folder, start any static file server. For example:
